@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Juego: Sumas hasta 5</title>
+<style>
+  :root{
+    --bg:#f5f9ff;
+    --blue:#3b82f6;
+    --yellow:#facc15;
+    --green:#22c55e;
+    --red:#ef4444;
+    --ink:#0f172a;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: radial-gradient(1200px 700px at 80% -10%, #e0f2fe 0%, transparent 60%), var(--bg);
+    color:var(--ink);
+    display:flex; align-items:center; justify-content:center; padding:16px;
+  }
+  .game{
+    width:min(920px, 96vw);
+    background:var(--card);
+    border-radius:24px;
+    box-shadow:0 10px 30px rgba(0,0,0,.08);
+    padding:20px;
+    position:relative;
+    overflow:hidden;
+  }
+  .header{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:6px 10px 12px;
+    border-bottom:2px dashed #e5e7eb;
+  }
+  h1{
+    margin:0; font-size:clamp(18px, 3vw, 24px);
+    display:flex; align-items:center; gap:10px;
+  }
+  .chip{
+    background:var(--yellow); color:#7a5800; font-weight:700;
+    padding:6px 10px; border-radius:999px; font-size:14px;
+  }
+  .score{
+    display:flex; align-items:center; gap:6px; font-weight:700;
+  }
+  .stars{
+    display:flex; gap:4px;
+  }
+  .star{
+    font-size:22px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.1));
+    opacity:.35;
+  }
+  .star.on{opacity:1}
+  .board{
+    display:grid; grid-template-columns: 1fr auto 1fr; gap:12px;
+    align-items:center; padding:18px 10px;
+  }
+  .pile{
+    min-height:140px;
+    background:#f1f5f9;
+    border:3px solid #dbeafe;
+    border-radius:18px;
+    display:flex; flex-wrap:wrap; justify-content:center; align-items:center;
+    padding:12px; gap:8px;
+  }
+  .item{
+    font-size:44px; line-height:1; transform: translateZ(0);
+    transition: transform .15s ease;
+  }
+  .item:hover{ transform: scale(1.1) }
+  .plus{
+    font-size:34px; font-weight:900; color:var(--blue);
+    background:#e0f2fe; border:3px solid #bfdbfe; padding:10px 14px; border-radius:16px;
+  }
+  .equation{
+    text-align:center; font-size: clamp(20px, 4vw, 32px); font-weight:800;
+    color:#0b3b86; margin: 4px 0 10px;
+  }
+  .answers{
+    display:grid; grid-template-columns: repeat(6, 1fr); gap:10px; margin-top:10px;
+  }
+  .btn{
+    border:none; padding:16px 10px; border-radius:14px; font-size:clamp(18px,3vw,22px);
+    font-weight:900; background:#e0f2fe; color:#0b3b86; cursor:pointer;
+    transition: transform .06s ease, box-shadow .06s ease, background .2s ease;
+    box-shadow:0 4px 0 #bfdbfe;
+  }
+  .btn:active{ transform: translateY(2px); box-shadow:0 2px 0 #bfdbfe; }
+  .btn.correct{ background: #dcfce7; color:#065f46; box-shadow:0 4px 0 #86efac; }
+  .btn.wrong{ background: #fee2e2; color:#7f1d1d; box-shadow:0 4px 0 #fecaca; }
+  .controls{
+    display:flex; justify-content:space-between; align-items:center; margin-top:12px;
+  }
+  .pill{
+    background:#eef2ff; color:#3730a3; border:2px solid #c7d2fe; border-radius:999px;
+    padding:8px 12px; font-weight:700; font-size:14px;
+  }
+  .primary{
+    background:var(--blue); color:white; border:none; border-radius:12px; font-weight:800;
+    padding:10px 14px; cursor:pointer; box-shadow:0 6px 0 #1d4ed8; font-size:16px;
+  }
+  .primary:active{ transform: translateY(2px); box-shadow:0 4px 0 #1d4ed8; }
+
+  /* Confeti */
+  .confetti{
+    position:absolute; inset:0; pointer-events:none; overflow:hidden;
+  }
+  .confetti i{
+    position:absolute; width:10px; height:14px; background:var(--yellow);
+    top:-20px; border-radius:3px; opacity:.9; animation: fall 1s linear forwards;
+  }
+  @keyframes fall{
+    to{ transform: translateY(140vh) rotate(260deg); opacity:0.9 }
+  }
+
+  /* Feedback de animalitos */
+  .feedback{
+    position:absolute; inset:0; pointer-events:none; overflow:hidden;
+  }
+  .feedback .pop{
+    position:absolute;
+    top:50%; left:50%;
+    transform: translate(-50%,-50%) scale(0.2);
+    font-size: clamp(64px, 12vw, 120px);
+    filter: drop-shadow(0 6px 0 rgba(0,0,0,.12));
+    animation: popUp 800ms ease-out forwards;
+  }
+  @keyframes popUp{
+    0%   { transform: translate(-50%,-50%) scale(0.2); opacity:0 }
+    60%  { transform: translate(-50%,-50%) scale(1.15); opacity:1 }
+    100% { transform: translate(-50%,-50%) scale(1); opacity:0 }
+  }
+
+  /* Mensaje final */
+  .end{
+    position:absolute; inset:0; background:rgba(255,255,255,.96);
+    display:none; align-items:center; justify-content:center; text-align:center; padding:20px;
+  }
+  .end.show{ display:flex }
+  .end-card{
+    background:white; border:3px solid #bfdbfe; border-radius:24px; padding:28px; max-width:520px;
+    box-shadow:0 10px 30px rgba(0,0,0,.1);
+  }
+  .end h2{ margin:0 0 8px; font-size:32px }
+  .end p{ margin:0 0 16px; font-size:18px }
+</style>
+</head>
+<body>
+  <main class="game" aria-live="polite">
+    <div class="header">
+      <h1>🔢 Sumas hasta 5 <span class="chip">¡Diviértete!</span></h1>
+      <div class="score">
+        <span>Estrellas:</span>
+        <div class="stars" id="stars" aria-label="Progreso"></div>
+      </div>
+    </div>
+
+    <div class="equation" id="equation" aria-label="Operación">🍎 + 🍎 = ?</div>
+
+    <section class="board" aria-label="Objetos para contar">
+      <div class="pile" id="pileA" aria-label="Conjunto A"></div>
+      <div class="plus">+</div>
+      <div class="pile" id="pileB" aria-label="Conjunto B"></div>
+    </section>
+
+    <section class="answers" id="answers" aria-label="Respuestas">
+      <!-- botones 0-5 generados por JS -->
+    </section>
+
+    <div class="controls">
+      <span class="pill" id="roundInfo">Ronda 1 de 10</span>
+      <button class="primary" id="resetBtn" type="button">Reiniciar</button>
+    </div>
+
+    <div class="confetti" id="confetti" aria-hidden="true"></div>
+    <div class="feedback" id="feedback" aria-hidden="true"></div>
+
+    <div class="end" id="end">
+      <div class="end-card">
+        <h2>🎉 ¡Excelente!</h2>
+        <p id="endMsg">Has completado las 10 rondas.</p>
+        <button class="primary" id="againBtn" type="button">Jugar otra vez</button>
+      </div>
+    </div>
+  </main>
+
+<script>
+(() => {
+  // Config
+  const ROUNDS_TOTAL = 10;
+  const ICON_SETS = [
+    ["🍎","🍏"], // Manzanitas
+    ["⭐","🌟"], // Estrellas
+    ["🧸","🪀"], // Juguetes
+    ["🐣","🐥"], // Pollitos
+    ["🍪","🧇"], // Dulces
+    ["⚽","🏀"], // Pelotas
+  ];
+
+  // Estado
+  let round = 1;
+  let stars = 0;
+  let a = 0, b = 0;
+  let answer = 0;
+  let locked = false;
+
+  // Nodos
+  const pileA = document.getElementById("pileA");
+  const pileB = document.getElementById("pileB");
+  const equation = document.getElementById("equation");
+  const answers = document.getElementById("answers");
+  const starsBox = document.getElementById("stars");
+  const roundInfo = document.getElementById("roundInfo");
+  const confettiBox = document.getElementById("confetti");
+  const feedbackBox = document.getElementById("feedback");
+  const endLayer = document.getElementById("end");
+  const endMsg = document.getElementById("endMsg");
+  const resetBtn = document.getElementById("resetBtn");
+  const againBtn = document.getElementById("againBtn");
+
+  // Utiles
+  const rand = (min, max) => Math.floor(Math.random()*(max-min+1))+min;
+  const choice = arr => arr[rand(0, arr.length-1)];
+
+  function drawStars(){
+    starsBox.innerHTML = "";
+    for(let i=0;i<5;i++){
+      const s = document.createElement("span");
+      s.className = "star"+(i<Math.min(stars,5) ? " on" : "");
+      s.textContent = "⭐";
+      starsBox.appendChild(s);
+    }
+  }
+
+  function spawnConfetti(){
+    confettiBox.innerHTML = "";
+    const n = 40;
+    for(let i=0;i<n;i++){
+      const c = document.createElement("i");
+      const left = Math.random()*100;
+      const delay = Math.random()*0.35;
+      const scale = 0.8 + Math.random()*0.8;
+      c.style.left = left+"%";
+      c.style.background = i%2 ? "#fde68a" : (i%3 ? "#93c5fd" : "#86efac");
+      c.style.animationDelay = delay+"s";
+      c.style.transform = `scale(${scale})`;
+      confettiBox.appendChild(c);
+    }
+    setTimeout(()=>{ confettiBox.innerHTML=""; }, 900);
+  }
+
+  // NUEVO: feedback con animalitos
+  function showFeedback(kind){
+    feedbackBox.innerHTML = "";
+    const el = document.createElement("div");
+    el.className = "pop";
+    el.textContent = (kind === "dolphin") ? "🐬" : "🦁";
+    // Posición ligeramente aleatoria para que sea más divertido
+    const top = 40 + Math.random()*20;   // 40% a 60%
+    const left = 35 + Math.random()*30;  // 35% a 65%
+    el.style.top = top + "%";
+    el.style.left = left + "%";
+    feedbackBox.appendChild(el);
+    setTimeout(()=>{ feedbackBox.innerHTML = ""; }, 820);
+  }
+
+  function speak(text){
+    try{
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "es-ES";
+      u.rate = 1.0;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  function newRound(){
+    locked = false;
+    roundInfo.textContent = `Ronda ${round} de ${ROUNDS_TOTAL}`;
+
+    // Elegir set de íconos (varía para mantener interés)
+    const set = choice(ICON_SETS);
+    const iconA = set[0], iconB = set[1];
+
+    // Generar a, b tal que a+b <=5
+    const total = rand(1,5);
+    a = rand(0,total);
+    b = total - a;
+
+    // Evitar demasiados 0+N
+    if (a === 0 && Math.random() < 0.5 && total>0){
+      a = Math.max(1, total-1);
+      b = total - a;
+    }
+
+    answer = a + b;
+
+    // Pintar objetos
+    pileA.innerHTML = "";
+    pileB.innerHTML = "";
+    for(let i=0;i<a;i++){
+      const el = document.createElement("span");
+      el.className="item";
+      el.textContent = iconA;
+      pileA.appendChild(el);
+    }
+    for(let i=0;i<b;i++){
+      const el = document.createElement("span");
+      el.className="item";
+      el.textContent = iconB;
+      pileB.appendChild(el);
+    }
+
+    // Ecuación
+    equation.textContent = `${a} + ${b} = ¿?`;
+
+    // Botones 0-5
+    answers.innerHTML = "";
+    for(let n=0;n<=5;n++){
+      const btn = document.createElement("button");
+      btn.className="btn";
+      btn.type="button";
+      btn.textContent = n;
+      btn.setAttribute("aria-label", `Responder ${n}`);
+      btn.addEventListener("click", () => handleAnswer(btn, n));
+      answers.appendChild(btn);
+    }
+  }
+
+  function handleAnswer(btn, value){
+    if(locked) return;
+    locked = true;
+
+    if(value === answer){
+      btn.classList.add("correct");
+      stars = Math.min(5, stars+1);
+      drawStars();
+      speak(`${a} más ${b} es ${answer}. ¡Muy bien!`);
+      showFeedback("dolphin");   // 🐬 Correcto
+      spawnConfetti();
+      setTimeout(()=>{
+        if(round >= ROUNDS_TOTAL){
+          showEnd();
+        }else{
+          round++;
+          newRound();
+        }
+      }, 800);
+    }else{
+      btn.classList.add("wrong");
+      speak("Inténtalo de nuevo");
+      showFeedback("lion");      // 🦁 Incorrecto
+      setTimeout(()=>{ locked = false; btn.classList.remove("wrong"); }, 400);
+    }
+  }
+
+  function showEnd(){
+    endMsg.textContent = `Has completado ${ROUNDS_TOTAL} rondas. Obtuviste ${stars} estrella${stars===1?"":"s"} 🎖️`;
+    endLayer.classList.add("show");
+  }
+
+  function resetGame(){
+    round = 1;
+    stars = 0;
+    drawStars();
+    endLayer.classList.remove("show");
+    newRound();
+  }
+
+  // Eventos
+  resetBtn.addEventListener("click", resetGame);
+  againBtn.addEventListener("click", resetGame);
+
+  // Init
+  drawStars();
+  newRound();
+})();
+</script>
+</body>
+</html>
